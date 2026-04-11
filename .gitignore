@@ -40,6 +40,9 @@ Thumbs.db
 *.exe
 *.war
 
+# Go build output
+bin/
+
 # Large media files
 *.mp4
 *.tiff
