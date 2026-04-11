@@ -45,7 +45,7 @@ func Run(ctx context.Context) error {
 	})
 
 	app.detailView.SetBorder(true).SetTitle(" Detail ")
-	app.detailView.SetText("Select a collection or press [yellow]N[white] for new, [yellow]R[white] refresh, [yellow]Q[white] quit.")
+	app.detailView.SetText("Select a collection.\n[yellow]N[white] new · [yellow]A[white] add sources · [yellow]R[white] refresh · [yellow]D[white] delete · [yellow]Q[white] quit")
 
 	left := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(app.collectionList, 0, 1, true).

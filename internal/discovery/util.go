@@ -6,6 +6,11 @@ import (
 	"strings"
 )
 
+// DedupeURLs returns sorted unique URLs (used after merging discovery results).
+func DedupeURLs(in []string) []string {
+	return dedupe(in)
+}
+
 func dedupe(in []string) []string {
 	seen := make(map[string]struct{}, len(in))
 	out := make([]string, 0, len(in))

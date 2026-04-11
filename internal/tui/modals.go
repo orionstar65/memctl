@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	"bitbucket.org/pryoninc/memctl/internal/api"
+	"bitbucket.org/pryoninc/memctl/internal/discovery"
 	"bitbucket.org/pryoninc/memctl/internal/service"
 	"github.com/rivo/tview"
 )
@@ -40,11 +40,24 @@ func (a *App) openAddSources() {
 	}
 
 	var urlsText string
+	var asRoot bool
+
 	form := tview.NewForm().
+		AddCheckbox("Treat each line as a root URL (discover children first)", false, func(checked bool) {
+			asRoot = checked
+		}).
 		AddTextArea("Source URLs (one per line)", "", 60, 8, 0, func(s string) { urlsText = s }).
 		AddButton("Submit", func() {
+			lines := splitLines(urlsText)
+			if len(lines) == 0 {
+				return
+			}
 			a.pages.RemovePage("modal")
-			go a.runAddSources(cid, title, ancestor, urlsText)
+			if asRoot {
+				go a.addSourcesDiscoverThenSubmit(cid, title, ancestor, lines)
+				return
+			}
+			go a.runAddSourcesWithURLs(cid, title, ancestor, lines)
 		}).
 		AddButton("Cancel", func() {
 			a.pages.RemovePage("modal")
@@ -56,7 +69,36 @@ func (a *App) openAddSources() {
 	a.app.SetFocus(form)
 }
 
-func (a *App) runAddSources(collectionID, title, ancestor, urlsText string) {
+func (a *App) addSourcesDiscoverThenSubmit(collectionID, title, ancestor string, roots []string) {
+	ctx, cancel := context.WithTimeout(a.ctx, 60*time.Minute)
+	defer cancel()
+
+	opts := discoveryOptsFromConfig()
+	var merged []string
+	for _, root := range roots {
+		res, err := discovery.DiscoverRoot(ctx, a.client, root, opts)
+		if err != nil {
+			a.app.QueueUpdateDraw(func() { a.modalError(err.Error()) })
+			return
+		}
+		merged = append(merged, res.URLs...)
+	}
+	merged = discovery.DedupeURLs(merged)
+	if len(merged) == 0 {
+		a.app.QueueUpdateDraw(func() { a.modalError("discovery returned no URLs") })
+		return
+	}
+
+	a.app.QueueUpdateDraw(func() {
+		a.openDiscoveryURLPicker(a.pages, "discovery-pick", merged, func(selected []string) {
+			go a.runAddSourcesWithURLs(collectionID, title, ancestor, selected)
+		}, func() {
+			a.app.SetFocus(a.collectionList)
+		})
+	})
+}
+
+func (a *App) runAddSourcesWithURLs(collectionID, title, ancestor string, urls []string) {
 	ctx, cancel := context.WithTimeout(a.ctx, 60*time.Minute)
 	defer cancel()
 
@@ -65,14 +107,6 @@ func (a *App) runAddSources(collectionID, title, ancestor, urlsText string) {
 		return
 	}
 
-	lines := strings.Split(urlsText, "\n")
-	var urls []string
-	for _, ln := range lines {
-		ln = strings.TrimSpace(ln)
-		if ln != "" {
-			urls = append(urls, ln)
-		}
-	}
 	fail := func(err error) {
 		a.app.QueueUpdateDraw(func() { a.modalError(err.Error()) })
 	}
@@ -110,40 +144,66 @@ func (a *App) runAddSources(collectionID, title, ancestor, urlsText string) {
 		return
 	}
 
-	if err := service.WatchDomain(ctx, a.client, kid, service.WatchOptions{PollInterval: 2 * time.Second}); err != nil {
-		fail(err)
-		return
-	}
-	outcome, err := service.CollectIngestionOutcome(ctx, a.client, kid)
-	if err != nil {
-		fail(err)
-		return
-	}
-	if outcome.ShouldActivate() {
-		patch := map[string]any{
-			"collection_id":       collectionID,
-			"knowledge_domain_id": kid,
+	tvReady := make(chan *tview.TextView, 1)
+	go func() {
+		tv := <-tvReady
+		defer func() {
+			a.app.QueueUpdateDraw(func() {
+				a.pages.RemovePage("ingest-progress")
+			})
+		}()
+		if err := a.watchDomainProgress(ctx, kid, tv); err != nil {
+			a.app.QueueUpdateDraw(func() { a.modalError(err.Error()) })
+			return
 		}
-		b, err := json.Marshal(patch)
+		outcome, err := service.CollectIngestionOutcome(ctx, a.client, kid)
 		if err != nil {
-			fail(err)
+			a.app.QueueUpdateDraw(func() { a.modalError(err.Error()) })
 			return
 		}
-		if _, err := a.client.SetActiveDomain(ctx, collectionID, b); err != nil {
-			fail(err)
-			return
+		if outcome.ShouldActivate() {
+			patch := map[string]any{
+				"collection_id":       collectionID,
+				"knowledge_domain_id": kid,
+			}
+			b, err := json.Marshal(patch)
+			if err != nil {
+				a.app.QueueUpdateDraw(func() { a.modalError(err.Error()) })
+				return
+			}
+			if _, err := a.client.SetActiveDomain(ctx, collectionID, b); err != nil {
+				a.app.QueueUpdateDraw(func() { a.modalError(err.Error()) })
+				return
+			}
 		}
-	}
 
-	msg := fmt.Sprintf("Added sources.\n%d succeeded, %d failed.", outcome.Ingested, outcome.Failed)
-	if outcome.CLIExitCode() == 3 {
-		msg += "\nPartial success (some failures)."
-	}
-	a.app.QueueUpdateDraw(func() {
-		a.modalInfo(msg, func() {
-			_ = a.reloadCollections()
-			a.showCollectionDetail(a.collectionList.GetCurrentItem())
+		summary := fmt.Sprintf("Added sources.\n%d succeeded, %d failed.", outcome.Ingested, outcome.Failed)
+		if outcome.CLIExitCode() == 3 {
+			summary += "\nPartial success (some failures)."
+		}
+
+		a.app.QueueUpdateDraw(func() {
+			if len(outcome.Failures) > 0 {
+				a.openErrorViewerSummary("Ingestion failures", summary, outcome.Failures, func() {
+					_ = a.reloadCollections()
+					a.showCollectionDetail(a.collectionList.GetCurrentItem())
+				})
+			} else {
+				a.modalInfo(summary, func() {
+					_ = a.reloadCollections()
+					a.showCollectionDetail(a.collectionList.GetCurrentItem())
+				})
+			}
 		})
+	}()
+
+	a.app.QueueUpdateDraw(func() {
+		tv := tview.NewTextView().SetDynamicColors(true).SetScrollable(true)
+		tv.SetBorder(true).SetTitle(" Ingestion progress ")
+		flex := tview.NewFlex().AddItem(tv, 0, 1, true)
+		a.pages.AddPage("ingest-progress", flex, true, true)
+		a.app.SetFocus(tv)
+		tvReady <- tv
 	})
 }
 
