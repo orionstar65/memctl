@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "server",
+  "dolt_database": "memctl",
+  "project_id": "99779afa-5b0b-434c-8f47-1e2adfb4f4aa"
+}
