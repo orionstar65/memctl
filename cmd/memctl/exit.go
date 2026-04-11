@@ -30,6 +30,14 @@ func exitAPI(err error) error {
 	return &exitError{Code: 5, err: err}
 }
 
+func exitFailure(err error) error {
+	return &exitError{Code: 1, err: err}
+}
+
+func exitPartial(err error) error {
+	return &exitError{Code: 3, err: err}
+}
+
 func exitCodeFor(err error) int {
 	var xe *exitError
 	if errors.As(err, &xe) {

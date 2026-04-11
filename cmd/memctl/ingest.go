@@ -23,12 +23,14 @@ func newIngestCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE:  runIngestStatus,
 	})
-	cmd.AddCommand(&cobra.Command{
+	watchCmd := &cobra.Command{
 		Use:   "watch KNOWLEDGE_DOMAIN_ID",
 		Short: "Poll domain status until workflow completes",
 		Args:  cobra.ExactArgs(1),
 		RunE:  runIngestWatch,
-	})
+	}
+	registerIngestExportFlags(watchCmd)
+	cmd.AddCommand(watchCmd)
 	return cmd
 }
 
@@ -54,11 +56,16 @@ func runIngestWatch(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return mapAPIErr(err)
 	}
-	return service.WatchDomain(ctx, client, args[0], service.WatchOptions{
+	exportErr, _ := cmd.Flags().GetString("export-errors")
+	copyErr, _ := cmd.Flags().GetBool("copy-errors")
+	if err := service.WatchDomain(ctx, client, args[0], service.WatchOptions{
 		PollInterval: 2 * time.Second,
 		OnTick: func(dom map[string]any) {
 			id, st, wf := service.DomainSnapshot(dom)
 			fmt.Printf("[%s] status=%s workflow=%s\n", id, st, wf)
 		},
-	})
+	}); err != nil {
+		return mapAPIErr(err)
+	}
+	return finishIngestion(ctx, client, args[0], "", false, exportErr, copyErr)
 }

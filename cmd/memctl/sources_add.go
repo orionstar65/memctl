@@ -2,11 +2,12 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"os"
 	"time"
 
 	"bitbucket.org/pryoninc/memctl/internal/api"
+	"bitbucket.org/pryoninc/memctl/internal/discovery"
 	"bitbucket.org/pryoninc/memctl/internal/service"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -26,6 +27,10 @@ func newSourcesAddCmd() *cobra.Command {
 	cmd.Flags().String("connector", "", "override service_id for every source")
 	cmd.Flags().Bool("watch", false, "poll domain status without activating (only with --no-activate)")
 	cmd.Flags().Bool("no-activate", false, "do not PATCH domain:setActive after ingestion completes")
+	cmd.Flags().Bool("root", false, "treat the URL as a root and discover child sources before adding")
+	cmd.Flags().Bool("yes", false, "skip confirmation after discovery preview (for automation)")
+	registerDiscoveryFlags(cmd)
+	registerIngestExportFlags(cmd)
 	return cmd
 }
 
@@ -39,6 +44,10 @@ func runSourcesAdd(cmd *cobra.Command, args []string) error {
 	connector, _ := cmd.Flags().GetString("connector")
 	watch, _ := cmd.Flags().GetBool("watch")
 	noActivate, _ := cmd.Flags().GetBool("no-activate")
+	asRoot, _ := cmd.Flags().GetBool("root")
+	skipConfirm, _ := cmd.Flags().GetBool("yes")
+	exportErr, _ := cmd.Flags().GetString("export-errors")
+	copyErr, _ := cmd.Flags().GetBool("copy-errors")
 
 	if codeName == "" {
 		codeName = viper.GetString("defaults.code_name")
@@ -59,6 +68,12 @@ func runSourcesAdd(cmd *cobra.Command, args []string) error {
 		// applied below
 	} else if displayName != "" {
 		return fmt.Errorf("--display-name / --source-name is only valid with exactly one URL")
+	}
+	if asRoot && len(urls) != 1 {
+		return fmt.Errorf("--root requires exactly one URL")
+	}
+	if asRoot && displayName != "" {
+		return fmt.Errorf("--display-name / --source-name cannot be used with --root")
 	}
 
 	ctx := context.Background()
@@ -86,6 +101,42 @@ func runSourcesAdd(cmd *cobra.Command, args []string) error {
 	ancestor, err := api.DomainIDFromCollectionDomain(dom)
 	if err != nil {
 		return mapAPIErr(err)
+	}
+
+	if asRoot {
+		strat, _ := cmd.Flags().GetString("strategy")
+		s, err := discovery.ParseStrategy(strat)
+		if err != nil {
+			return err
+		}
+		opts := discoveryOptsFromFlags(cmd)
+		opts.Strategy = s
+		var res *discovery.Result
+		if connector != "" {
+			res, err = discovery.DiscoverConnectorWithServiceID(ctx, client, urls[0], connector)
+		} else {
+			res, err = discovery.DiscoverRoot(ctx, client, urls[0], opts)
+		}
+		if err != nil {
+			return err
+		}
+		if len(res.URLs) == 0 {
+			return fmt.Errorf("discovery returned no URLs")
+		}
+		if viper.GetString("output") != "json" {
+			fmt.Fprintf(os.Stderr, "Discovered %d URL(s) (backend=%s)\n", len(res.URLs), res.Backend)
+			discovery.PrintURLList(os.Stderr, res.URLs)
+		}
+		if !skipConfirm {
+			ok, err := discovery.ConfirmReadLine(os.Stdin, "Submit these as individual sources? [y/N]: ")
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return fmt.Errorf("cancelled")
+			}
+		}
+		urls = res.URLs
 	}
 
 	inputs := make([]service.SourceInput, 0, len(urls))
@@ -132,22 +183,12 @@ func runSourcesAdd(cmd *cobra.Command, args []string) error {
 		if err := service.WatchDomain(watchCtx, client, kid, service.WatchOptions{PollInterval: 2 * time.Second}); err != nil {
 			return mapAPIErr(err)
 		}
-		patch := map[string]any{
-			"collection_id":       collectionID,
-			"knowledge_domain_id": kid,
-		}
-		b, err := json.Marshal(patch)
-		if err != nil {
-			return err
-		}
-		if _, err := client.SetActiveDomain(ctx, collectionID, b); err != nil {
-			return mapAPIErr(err)
-		}
-		fmt.Println("activated knowledge domain on collection")
+		return finishIngestion(ctx, client, kid, collectionID, true, exportErr, copyErr)
 	case watch:
 		if err := service.WatchDomain(watchCtx, client, kid, service.WatchOptions{PollInterval: 2 * time.Second}); err != nil {
 			return mapAPIErr(err)
 		}
+		return finishIngestion(ctx, client, kid, collectionID, false, exportErr, copyErr)
 	}
 	return nil
 }

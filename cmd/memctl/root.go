@@ -38,6 +38,7 @@ func newRootCmd(version, commit, buildDate string) *cobra.Command {
 	rootCmd.AddCommand(newActivateCmd())
 	rootCmd.AddCommand(newRollbackCmd())
 	rootCmd.AddCommand(newIngestCmd())
+	rootCmd.AddCommand(newTuiCmd())
 
 	return rootCmd
 }

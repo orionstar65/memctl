@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
 
@@ -25,6 +24,7 @@ func newCollectionsCreateCmd() *cobra.Command {
 	cmd.Flags().String("code-name", "", "ingestion generation: Ge, Se, or Br (default Ge or defaults.code_name)")
 	cmd.Flags().Bool("watch", false, "poll domain status until workflow completes")
 	cmd.Flags().Bool("no-activate", false, "do not PATCH domain:setActive after ingestion completes")
+	registerIngestExportFlags(cmd)
 	return cmd
 }
 
@@ -35,6 +35,8 @@ func runCollectionsCreate(cmd *cobra.Command, args []string) error {
 	codeName, _ := cmd.Flags().GetString("code-name")
 	watch, _ := cmd.Flags().GetBool("watch")
 	noActivate, _ := cmd.Flags().GetBool("no-activate")
+	exportErr, _ := cmd.Flags().GetString("export-errors")
+	copyErr, _ := cmd.Flags().GetBool("copy-errors")
 
 	if len(sources) == 0 {
 		return fmt.Errorf("at least one --source is required")
@@ -97,22 +99,12 @@ func runCollectionsCreate(cmd *cobra.Command, args []string) error {
 		if cid == "" {
 			return fmt.Errorf("activate: missing collection id in API response")
 		}
-		patch := map[string]any{
-			"collection_id":       cid,
-			"knowledge_domain_id": kid,
-		}
-		b, err := json.Marshal(patch)
-		if err != nil {
-			return err
-		}
-		if _, err := client.SetActiveDomain(ctx, cid, b); err != nil {
-			return mapAPIErr(err)
-		}
-		fmt.Println("activated knowledge domain on collection")
+		return finishIngestion(ctx, client, kid, cid, true, exportErr, copyErr)
 	case watch:
 		if err := service.WatchDomain(watchCtx, client, kid, service.WatchOptions{PollInterval: 2 * time.Second}); err != nil {
 			return mapAPIErr(err)
 		}
+		return finishIngestion(ctx, client, kid, cid, false, exportErr, copyErr)
 	}
 	return nil
 }

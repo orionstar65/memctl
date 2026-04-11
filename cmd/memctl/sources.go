@@ -21,6 +21,7 @@ func newSourcesCmd() *cobra.Command {
 		RunE:  runSourcesList,
 	})
 	cmd.AddCommand(newSourcesAddCmd())
+	cmd.AddCommand(newSourcesDiscoverCmd())
 	return cmd
 }
 

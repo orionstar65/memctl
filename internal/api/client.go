@@ -19,6 +19,9 @@ const KnowledgeRESTPrefix = "/api/knowledge/v1alpha1"
 // AccessRESTPrefix is the path prefix for the Access REST API.
 const AccessRESTPrefix = "/api/access/v1alpha1"
 
+// ConnectorRESTPrefix is the path prefix for the Connector REST API (UCP).
+const ConnectorRESTPrefix = "/api/connector/v1alpha1"
+
 // Client calls the Knowledge REST API with bearer auth.
 type Client struct {
 	BaseURL string
@@ -85,6 +88,11 @@ func (c *Client) GetAccess(ctx context.Context, path string, q url.Values) ([]by
 	return c.do(ctx, http.MethodGet, AccessRESTPrefix, path, nil, q)
 }
 
+// PostConnectorJSON sends JSON to a Connector API path (adds x-pryon-org-id when org is configured).
+func (c *Client) PostConnectorJSON(ctx context.Context, path string, body []byte) ([]byte, int, error) {
+	return c.do(ctx, http.MethodPost, ConnectorRESTPrefix, path, body, nil)
+}
+
 func (c *Client) do(ctx context.Context, method, prefix, path string, body []byte, q url.Values) ([]byte, int, error) {
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
@@ -114,7 +122,7 @@ func (c *Client) do(ctx context.Context, method, prefix, path string, body []byt
 		if len(body) > 0 {
 			req.Header.Set("Content-Type", "application/json")
 		}
-		if strings.HasPrefix(prefix, AccessRESTPrefix) {
+		if strings.HasPrefix(prefix, AccessRESTPrefix) || strings.HasPrefix(prefix, ConnectorRESTPrefix) {
 			if org := auth.OrgID(); org != "" {
 				req.Header.Set("x-pryon-org-id", org)
 			}
