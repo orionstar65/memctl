@@ -25,3 +25,7 @@ A CLI that provides an easy-to-use interface to Pryon's knowledge collection and
 - The CLI must be configurable, using command-line parameters, environment variables, and a configuration file
 ## Users 
 Must be usable by people
+
+---
+
+**See also:** [design.md](design.md) for architecture and API alignment; [usage.md](usage.md) for how to run memctl.

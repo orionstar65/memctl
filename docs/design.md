@@ -1,5 +1,7 @@
 # memctl Design Document
 
+**User-facing docs:** [usage.md](usage.md) (commands and configuration) and [build.md](build.md) (compile and install). This document is the technical design and API reference.
+
 ## 1. Overview
 
 `memctl` is a Go CLI and TUI for managing Pryon knowledge collections and content ingestion. It wraps the Knowledge REST API (`/api/knowledge/v1alpha1/...`) — the same API consumed by `pryon-admin-react` — making it accessible from the terminal for both human operators (via TUI) and automation/agents (via CLI flags + JSON output).

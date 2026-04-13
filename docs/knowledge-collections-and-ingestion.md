@@ -1,5 +1,7 @@
 # Knowledge collections and ingestion (admin UI)
 
+**Related:** [memctl usage](usage.md) and [technical design](design.md) describe the CLI that calls the same API.
+
 This document describes how **`pryon-admin-react`** interacts with the Knowledge REST API when listing collections, creating or updating content sources, watching ingestion, and activating a new domain version.
 
 Primary client: `src/lib/pryon-client/PryonClient.tsx`. Core object-model entry points: `src/lib/object-model/collections/collections.ts`, `knowledge_domain.ts`, `knowledge_domain_ingestion_watcher.ts`.
