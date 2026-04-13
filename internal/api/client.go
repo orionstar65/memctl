@@ -22,19 +22,19 @@ const AccessRESTPrefix = "/api/access/v1alpha1"
 // ConnectorRESTPrefix is the path prefix for the Connector REST API (UCP).
 const ConnectorRESTPrefix = "/api/connector/v1alpha1"
 
-// Client calls the Knowledge REST API with bearer auth.
+// Client calls the Knowledge REST API with bearer auth and x-pryon-org-id when org_id is set.
 type Client struct {
 	BaseURL string
 	HTTP    *http.Client
 }
 
-// NewClient validates config and returns a client that injects OAuth tokens on each request.
+// NewClient validates config and returns a client that injects the bearer token on each request.
 func NewClient(ctx context.Context) (*Client, error) {
 	base := auth.APIBaseURL()
 	if base == "" {
 		return nil, fmt.Errorf("api base URL is required (set --api-url or api.url in config)")
 	}
-	if _, _, err := auth.ResolveAccessToken(ctx, nil); err != nil {
+	if _, _, err := auth.ResolveAccessToken(ctx); err != nil {
 		return nil, err
 	}
 	hc := &http.Client{
@@ -54,7 +54,7 @@ type authTransport struct {
 }
 
 func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	tok, _, err := auth.ResolveAccessToken(req.Context(), nil)
+	tok, _, err := auth.ResolveAccessToken(req.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -122,8 +122,11 @@ func (c *Client) do(ctx context.Context, method, prefix, path string, body []byt
 		if len(body) > 0 {
 			req.Header.Set("Content-Type", "application/json")
 		}
-		if strings.HasPrefix(prefix, AccessRESTPrefix) || strings.HasPrefix(prefix, ConnectorRESTPrefix) {
-			if org := auth.OrgID(); org != "" {
+		// Multi-tenant APIs expect x-pryon-org-id when the org is not implied by the token alone.
+		if org := auth.OrgID(); org != "" {
+			if strings.HasPrefix(prefix, KnowledgeRESTPrefix) ||
+				strings.HasPrefix(prefix, AccessRESTPrefix) ||
+				strings.HasPrefix(prefix, ConnectorRESTPrefix) {
 				req.Header.Set("x-pryon-org-id", org)
 			}
 		}

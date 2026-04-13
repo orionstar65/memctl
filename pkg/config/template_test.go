@@ -15,8 +15,6 @@ func TestDefaultTemplateYAML_ContainsExpectedKeys(t *testing.T) {
 		"defaults:",
 		"code_name:",
 		"discovery:",
-		"auth:",
-		"client_id:",
 	} {
 		if !strings.Contains(s, key) {
 			t.Fatalf("template missing %q", key)

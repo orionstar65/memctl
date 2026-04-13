@@ -29,11 +29,10 @@ func newRootCmd(version, commit, buildDate string) *cobra.Command {
 	rootCmd.PersistentFlags().StringP("output", "o", "text", "output format (e.g. text, json)")
 	rootCmd.PersistentFlags().String("api-url", "", "Knowledge REST API base URL")
 	rootCmd.PersistentFlags().String("org-id", "", "organization ID")
-	rootCmd.PersistentFlags().String("token", "", "bearer JWT (overrides stored token; env MEMCTL_TOKEN)")
+	rootCmd.PersistentFlags().String("token", "", "bearer JWT (env MEMCTL_TOKEN; overrides config file token)")
 
 	rootCmd.AddCommand(newVersionCmd(version, commit, buildDate))
 	rootCmd.AddCommand(newConfigCmd())
-	rootCmd.AddCommand(newAuthCmd())
 	rootCmd.AddCommand(newCollectionsCmd())
 	rootCmd.AddCommand(newSourcesCmd())
 	rootCmd.AddCommand(newActivateCmd())

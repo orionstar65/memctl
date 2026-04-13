@@ -17,22 +17,40 @@ func PageItems(raw []byte) (items []map[string]any, next string, err error) {
 }
 
 func findSliceOfMaps(root map[string]any) []map[string]any {
-	for _, key := range []string{"collections", "data", "items", "results", "activeDomains", "contentGroups", "contents", "services"} {
-		if v, ok := root[key]; ok {
-			if arr, ok := v.([]any); ok {
-				out := make([]map[string]any, 0, len(arr))
-				for _, el := range arr {
-					if m, ok := el.(map[string]any); ok {
-						out = append(out, m)
-					}
-				}
-				if len(out) > 0 || key == "collections" || key == "data" {
-					return out
-				}
+	if root == nil {
+		return nil
+	}
+	// Prefer "items" first: ListCollectionsResponse and similar protos use `items`, not `collections`.
+	// Do not return on an empty `collections`/`data` array — some gateways include both an empty
+	// `collections` and a populated `items`, and stopping early would drop rows.
+	for _, key := range []string{"items", "collections", "data", "results", "activeDomains", "contentGroups", "contents", "services"} {
+		v, ok := root[key]
+		if !ok {
+			continue
+		}
+		if arr, ok := v.([]any); ok {
+			if out := sliceOfMapsFromArray(arr); len(out) > 0 {
+				return out
+			}
+			continue
+		}
+		if m, ok := v.(map[string]any); ok {
+			if nested := findSliceOfMaps(m); len(nested) > 0 {
+				return nested
 			}
 		}
 	}
 	return nil
+}
+
+func sliceOfMapsFromArray(arr []any) []map[string]any {
+	out := make([]map[string]any, 0, len(arr))
+	for _, el := range arr {
+		if m, ok := el.(map[string]any); ok {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 func findNextToken(root map[string]any) string {

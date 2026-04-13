@@ -112,7 +112,7 @@ type App struct {
 
 func (a *App) initStatusBar() error {
 	base := auth.APIBaseURL()
-	tok, _, err := auth.ResolveAccessToken(a.ctx, nil)
+	tok, _, err := auth.ResolveAccessToken(a.ctx)
 	if err != nil {
 		return err
 	}

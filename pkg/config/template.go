@@ -16,10 +16,6 @@ func DefaultTemplateYAML() string {
 # Organization ID. You may use top-level ` + KeyOrgID + ` or nested auth.org_id
 ` + KeyOrgID + `: ""
 
-# OAuth client ID for memctl auth login and token refresh (MEMCTL_AUTH_CLIENT_ID)
-auth:
-  client_id: ""
-
 # Default ingestion generation: Ge (broadest compatibility), Se, or Br
 defaults:
   code_name: Ge
@@ -32,7 +28,7 @@ discovery:
   concurrency: 5
   respect_robots_txt: true
 
-# Optional bearer JWT for automation; overrides ~/.config/memctl/token.json (MEMCTL_TOKEN)
+# Bearer JWT from auth10ctl (or your IdP). Same as env MEMCTL_TOKEN or --token.
 ` + KeyToken + `: ""
 `
 }
