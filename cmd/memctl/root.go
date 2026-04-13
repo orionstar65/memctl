@@ -32,6 +32,7 @@ func newRootCmd(version, commit, buildDate string) *cobra.Command {
 	rootCmd.PersistentFlags().String("token", "", "bearer JWT (overrides stored token; env MEMCTL_TOKEN)")
 
 	rootCmd.AddCommand(newVersionCmd(version, commit, buildDate))
+	rootCmd.AddCommand(newConfigCmd())
 	rootCmd.AddCommand(newAuthCmd())
 	rootCmd.AddCommand(newCollectionsCmd())
 	rootCmd.AddCommand(newSourcesCmd())
