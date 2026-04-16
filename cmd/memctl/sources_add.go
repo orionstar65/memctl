@@ -89,15 +89,12 @@ func runSourcesAdd(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return mapAPIErr(err)
 	}
-	collectionTitle := api.StringField(api.UnwrapData(col), "display_name", "displayName")
-	if collectionTitle == "" {
-		collectionTitle = collectionID
-	}
 
 	dom, err := client.GetCollectionActiveDomain(ctx, collectionID)
 	if err != nil {
 		return mapAPIErr(err)
 	}
+	collectionTitle := api.DomainDisplayNameForNextVersion(col, dom, collectionID)
 	ancestor, err := api.DomainIDFromCollectionDomain(dom)
 	if err != nil {
 		return mapAPIErr(err)

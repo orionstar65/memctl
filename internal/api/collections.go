@@ -95,6 +95,20 @@ func (c *Client) CollectionShow(ctx context.Context, collectionID string) (map[s
 	return out, nil
 }
 
+// DomainDisplayNameForNextVersion picks the display name to send in
+// domains:createNextVersionWithSources. GET /collections/{id} returns KnowledgeCollection,
+// which has no display_name field; the friendly name lives on the active domain
+// (GET /collections/{id}/domain).
+func DomainDisplayNameForNextVersion(collection, activeDomain map[string]any, collectionID string) string {
+	if d := StringField(UnwrapData(activeDomain), "display_name", "displayName"); d != "" {
+		return d
+	}
+	if d := StringField(UnwrapData(collection), "display_name", "displayName"); d != "" {
+		return d
+	}
+	return collectionID
+}
+
 // DomainIDFromCollectionDomain extracts knowledge domain id from active-domain response.
 func DomainIDFromCollectionDomain(m map[string]any) (string, error) {
 	if m == nil {

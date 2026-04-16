@@ -24,15 +24,12 @@ func (a *App) openAddSources() {
 		a.modalError(err.Error())
 		return
 	}
-	title := api.StringField(api.UnwrapData(col), "display_name", "displayName")
-	if title == "" {
-		title = cid
-	}
 	dom, err := a.client.GetCollectionActiveDomain(a.ctx, cid)
 	if err != nil {
 		a.modalError(err.Error())
 		return
 	}
+	title := api.DomainDisplayNameForNextVersion(col, dom, cid)
 	ancestor, err := api.DomainIDFromCollectionDomain(dom)
 	if err != nil {
 		a.modalError(err.Error())

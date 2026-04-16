@@ -65,6 +65,11 @@ func Run(ctx context.Context) error {
 			app.app.Stop()
 			return nil
 		}
+		// Global letter shortcuts apply only on the main screen. Otherwise they
+		// steal keys from forms and text areas (e.g. "n" in a name, "r" in "Research").
+		if name, _ := app.pages.GetFrontPage(); name != "main" {
+			return ev
+		}
 		if ev.Key() == tcell.KeyRune {
 			switch ev.Rune() {
 			case 'q', 'Q':

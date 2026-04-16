@@ -27,7 +27,7 @@ func (a *App) watchDomainProgress(ctx context.Context, domainID string, tv *tvie
 		a.app.QueueUpdateDraw(func() {
 			tv.SetText(block)
 		})
-		if api.DomainWorkflowTerminal(wf) {
+		if api.DomainIngestionWatchComplete(dom) {
 			return nil
 		}
 		select {

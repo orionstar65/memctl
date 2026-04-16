@@ -30,8 +30,7 @@ func WatchDomain(ctx context.Context, client *api.Client, domainID string, opts 
 		} else {
 			printDomainStatus(os.Stdout, dom)
 		}
-		wf := workflowStatus(dom)
-		if api.DomainWorkflowTerminal(wf) {
+		if api.DomainIngestionWatchComplete(dom) {
 			return nil
 		}
 		select {

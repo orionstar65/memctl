@@ -42,7 +42,47 @@ func ExtractCollectionID(raw []byte) string {
 // DomainWorkflowTerminal reports whether workflow_status looks finished.
 func DomainWorkflowTerminal(workflow string) bool {
 	switch workflow {
-	case "WF_COMPLETED", "WF_FAILED", "WF_CANCELLED", "WF_TERMINATED", "WF_TIMED_OUT":
+	case "WF_COMPLETED", "WF_FAILED", "WF_CANCELLED", "WF_TERMINATED", "WF_TIMED_OUT",
+		"SUCCEEDED", "FAILED", "CANCELED", "TIMED_OUT", "TERMINATED":
+		return true
+	default:
+		return false
+	}
+}
+
+// DomainIngestionWatchComplete reports whether domain polling can stop after create/sync.
+// workflow_status may be omitted, numeric (protobuf JSON), or string; some pipelines leave
+// workflow empty while status is already CONTENT_READY.
+func DomainIngestionWatchComplete(dom map[string]any) bool {
+	if dom == nil {
+		return false
+	}
+	d := UnwrapData(dom)
+	wfStr := StringField(d, "workflow_status", "workflowStatus")
+	if wfStr != "" {
+		return DomainWorkflowTerminal(wfStr)
+	}
+	for _, key := range []string{"workflow_status", "workflowStatus"} {
+		v, ok := d[key]
+		if !ok {
+			continue
+		}
+		n, ok := v.(float64)
+		if !ok {
+			continue
+		}
+		// WorkflowStatus: RUNNING=1; terminal 2–6 (SUCCEEDED…TERMINATED)
+		if n >= 2 && n <= 6 {
+			return true
+		}
+		if n == 1 {
+			return false
+		}
+		break
+	}
+	st := StringField(d, "status")
+	switch st {
+	case "CONTENT_READY", "CONTENT_NOT_SUPPORTED", "DECOMMISSIONED":
 		return true
 	default:
 		return false
