@@ -15,6 +15,8 @@
 | [docs/requirements.md](docs/requirements.md) | Product requirements for the ingestion CLI |
 | [docs/knowledge-collections-and-ingestion.md](docs/knowledge-collections-and-ingestion.md) | How the admin UI maps to the Knowledge API (context for parity with memctl) |
 
+User-defined metadata (org fields, tagging, manifests): see **User-defined metadata** in [docs/usage.md](docs/usage.md).
+
 ## Quick start
 
 1. **Install or build** — see [docs/build.md](docs/build.md).

@@ -88,6 +88,21 @@ func (c *Client) GetAccess(ctx context.Context, path string, q url.Values) ([]by
 	return c.do(ctx, http.MethodGet, AccessRESTPrefix, path, nil, q)
 }
 
+// PostAccessJSON sends a JSON body to an Access API path.
+func (c *Client) PostAccessJSON(ctx context.Context, path string, body []byte) ([]byte, int, error) {
+	return c.do(ctx, http.MethodPost, AccessRESTPrefix, path, body, nil)
+}
+
+// PatchAccessJSON sends a JSON body to an Access API path.
+func (c *Client) PatchAccessJSON(ctx context.Context, path string, body []byte) ([]byte, int, error) {
+	return c.do(ctx, http.MethodPatch, AccessRESTPrefix, path, body, nil)
+}
+
+// DeleteAccess sends DELETE on an Access API path.
+func (c *Client) DeleteAccess(ctx context.Context, path string) ([]byte, int, error) {
+	return c.do(ctx, http.MethodDelete, AccessRESTPrefix, path, nil, nil)
+}
+
 // PostConnectorJSON sends JSON to a Connector API path (adds x-pryon-org-id when org is configured).
 func (c *Client) PostConnectorJSON(ctx context.Context, path string, body []byte) ([]byte, int, error) {
 	return c.do(ctx, http.MethodPost, ConnectorRESTPrefix, path, body, nil)

@@ -172,6 +172,40 @@ Launches the interactive terminal UI for browsing collections and running ingest
 
 ---
 
+## User-defined metadata
+
+memctl surfaces org-level metadata fields, collection subscriptions, canonical values, content tagging, declarative manifests, and sync RPCs. Full detail is in [specs/2026-04-17-user-defined-metadata.md](specs/2026-04-17-user-defined-metadata.md) (superseded by this section + [design.md](design.md) for API tables).
+
+**Examples**
+
+```bash
+# Org field schema
+memctl metadata fields list --origin user_defined
+memctl metadata fields create --name department --display-name Department --type string
+
+# Subscribe a collection and add a value
+memctl metadata collection-fields add "My KB" department
+memctl metadata values add "My KB" department --value "R&D"
+
+# Tag content
+memctl metadata tags set "My KB" --field department --value R&D --content-id <uuid>
+
+# Bulk tagging file (YAML)
+memctl metadata tags apply -f tags.yaml
+
+# Declarative manifest
+memctl metadata apply -f manifest.yaml --dry-run
+memctl metadata export "My KB"
+
+# Sync indexing hooks
+memctl metadata sync <collection-id>
+memctl metadata sync query-extraction <collection-id>
+```
+
+**Config keys (optional):** `metadata.batch_size` (default 200), `metadata.url_ambiguity_policy` (`strict` | `fallback`), `metadata.bulk_confirm_threshold` (for large manifests; reserved for apply confirmations).
+
+---
+
 ## Version
 
 ### `memctl version`

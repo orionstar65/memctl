@@ -94,6 +94,18 @@ All endpoints are under `/api/knowledge/v1alpha1/`. Authentication is via `Autho
 | Activate domain | `PATCH` | `/collections/{collection_id}/domain:setActive` |
 | Rollback domain | `PATCH` | `/collections/{collection_id}/domain:restoreActive` |
 
+### User-defined metadata (Access + Knowledge)
+
+Org-level fields are on the Access API (`/api/access/v1alpha1/...`); collection-scoped UDM is on the Knowledge API. See [specs/2026-04-17-user-defined-metadata.md](specs/2026-04-17-user-defined-metadata.md) for the full table; memctl wraps these with `internal/api/metadata_*.go`.
+
+| Area | Prefix | Examples |
+|------|--------|----------|
+| Org metadata fields | Access | `POST/GET/PATCH/DELETE /metadata-fields`, `GET /system-metadata-fields` |
+| Collection UDM fields | Knowledge | `.../collections/{id}/user-defined-metadata-fields` |
+| Field values | Knowledge | `.../user-defined-metadata-fields/{fid}/values` |
+| Content associations | Knowledge | `PATCH/GET .../user-defined-metadata-content-associations` |
+| Sync | Knowledge | `POST .../user-defined-metadata-fields:syncMetadata`, `:syncMetadataQueryExtraction` |
+
 ### Domain operations
 
 | Operation | Method | Path |
@@ -478,6 +490,13 @@ memctl
 ├── activate <collection-id> [domain-id]  # Activate domain (default: latest draft)
 ├── rollback <collection-id>              # Restore previous active domain
 ├── tui                                   # Launch interactive TUI
+├── metadata                              # User-defined metadata (fields, values, tags, manifest, sync)
+│   ├── fields …
+│   ├── collection-fields …
+│   ├── values …
+│   ├── tags … (set, unset, list, apply -f)
+│   ├── apply|diff|export                 # Declarative manifest
+│   └── sync …                            # :syncMetadata and query-extraction
 └── version                               # Print version + build info
 ```
 

@@ -38,6 +38,10 @@ func exitPartial(err error) error {
 	return &exitError{Code: 3, err: err}
 }
 
+func exitValidation(err error) error {
+	return &exitError{Code: 4, err: err}
+}
+
 func exitCodeFor(err error) int {
 	var xe *exitError
 	if errors.As(err, &xe) {

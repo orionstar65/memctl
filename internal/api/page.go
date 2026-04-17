@@ -23,7 +23,7 @@ func findSliceOfMaps(root map[string]any) []map[string]any {
 	// Prefer "items" first: ListCollectionsResponse and similar protos use `items`, not `collections`.
 	// Do not return on an empty `collections`/`data` array — some gateways include both an empty
 	// `collections` and a populated `items`, and stopping early would drop rows.
-	for _, key := range []string{"items", "collections", "data", "results", "activeDomains", "contentGroups", "contents", "services"} {
+	for _, key := range []string{"items", "collections", "data", "results", "activeDomains", "contentGroups", "contents", "services", "metadataFields", "metadata_fields"} {
 		v, ok := root[key]
 		if !ok {
 			continue
