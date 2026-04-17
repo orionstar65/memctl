@@ -32,6 +32,7 @@ func newMetadataTagsCmd() *cobra.Command {
 	setCmd.Flags().StringArray("content-id", nil, "content UUID (repeatable)")
 	setCmd.Flags().StringArray("content-url", nil, "content source_location (repeatable)")
 	setCmd.Flags().Bool("replace", false, "replace existing values for this field (array: full replace; scalar: overwrite)")
+	setCmd.Flags().Bool("sync", false, "after success, run metadata sync query extraction for this collection (see metadata sync query-extraction)")
 	setCmd.Flags().String("export-errors", "", "write per-row failure JSON to this path")
 	_ = setCmd.MarkFlagRequired("field")
 	_ = setCmd.MarkFlagRequired("value")
@@ -70,6 +71,7 @@ func runMetadataTagsSet(cmd *cobra.Command, args []string) error {
 	contentIDs, _ := cmd.Flags().GetStringArray("content-id")
 	contentURLs, _ := cmd.Flags().GetStringArray("content-url")
 	replace, _ := cmd.Flags().GetBool("replace")
+	syncQE, _ := cmd.Flags().GetBool("sync")
 	exportPath, _ := cmd.Flags().GetString("export-errors")
 	fieldName, _ := cmd.Flags().GetString("field")
 
@@ -132,7 +134,7 @@ func runMetadataTagsSet(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	return postTagBatch(cmd, ctx, client, collectionID, rows, exportPath)
+	return postTagBatch(cmd, ctx, client, collectionID, rows, exportPath, syncQE)
 }
 
 func parsedToValueStrings(parsed any, isArray bool) []string {
@@ -285,7 +287,7 @@ func mergeValueStrings(isArray bool, existing, newVals []string, replace bool) [
 	return out
 }
 
-func postTagBatch(cmd *cobra.Command, ctx context.Context, client *api.Client, collectionID string, data []map[string]any, exportPath string) error {
+func postTagBatch(cmd *cobra.Command, ctx context.Context, client *api.Client, collectionID string, data []map[string]any, exportPath string, syncQueryExtraction bool) error {
 	body := map[string]any{
 		"collection_id": collectionID,
 		"data":          data,
@@ -306,11 +308,30 @@ func postTagBatch(cmd *cobra.Command, ctx context.Context, client *api.Client, c
 		}
 		return exitPartial(fmt.Errorf("batch completed with %d failed row(s)", len(fe)))
 	}
+
+	var syncResp map[string]any
+	if syncQueryExtraction {
+		syncBody := []byte(fmt.Sprintf(`{"collectionId":%q}`, collectionID))
+		syncResp, err = client.SyncCollectionMetadataQueryExtraction(ctx, collectionID, syncBody)
+		if err != nil {
+			return mapAPIErr(err)
+		}
+	}
+
 	format := viper.GetString("output")
 	if format == "json" {
+		if syncQueryExtraction {
+			return output.Render(format, map[string]any{
+				"batch":                       resp,
+				"syncMetadataQueryExtraction": syncResp,
+			})
+		}
 		return output.Render(format, resp)
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "updated %d association row(s)\n", len(data))
+	if syncQueryExtraction {
+		fmt.Fprintf(cmd.OutOrStdout(), "synced metadata query extraction\n")
+	}
 	return nil
 }
 
