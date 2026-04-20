@@ -20,6 +20,7 @@ func newCollectionsCreateCmd() *cobra.Command {
 	cmd.Flags().String("name", "", "collection display name (required)")
 	_ = cmd.MarkFlagRequired("name")
 	cmd.Flags().StringArrayP("source", "s", nil, "source URL (repeatable)")
+	cmd.Flags().String("connector", "", "override service_id for every source (required for file:// when the API rejects empty service_id)")
 	cmd.Flags().String("description", "", "collection description")
 	cmd.Flags().String("code-name", "", "ingestion generation: Ge, Se, or Br (default Ge or defaults.code_name)")
 	cmd.Flags().Bool("watch", false, "poll domain status until workflow completes")
@@ -31,6 +32,7 @@ func newCollectionsCreateCmd() *cobra.Command {
 func runCollectionsCreate(cmd *cobra.Command, args []string) error {
 	name, _ := cmd.Flags().GetString("name")
 	sources, _ := cmd.Flags().GetStringArray("source")
+	connector, _ := cmd.Flags().GetString("connector")
 	desc, _ := cmd.Flags().GetString("description")
 	codeName, _ := cmd.Flags().GetString("code-name")
 	watch, _ := cmd.Flags().GetBool("watch")
@@ -65,7 +67,13 @@ func runCollectionsCreate(cmd *cobra.Command, args []string) error {
 		return mapAPIErr(err)
 	}
 
-	inputs = service.EnrichSourcesWithOrgServices(ctx, client, inputs)
+	if connector != "" {
+		for i := range inputs {
+			inputs[i].ServiceID = connector
+		}
+	} else {
+		inputs = service.EnrichSourcesWithOrgServices(ctx, client, inputs)
+	}
 
 	spec := service.CreateCollectionSpec{
 		Name:        name,
