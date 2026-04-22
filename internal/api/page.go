@@ -3,7 +3,34 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 )
+
+// Some Knowledge API list endpoints return repeated fields as a JSON object keyed by
+// resource id (protobuf map), not a JSON array. findSliceOfMaps only picked up []any.
+var knowledgeResourceIDKey = regexp.MustCompile(
+	`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
+)
+
+// mapKeyedResourcesToSlice converts { "<uuid>": { ... }, ... } to a slice of the value maps.
+// Returns nil if the object does not look like an id-keyed list (e.g. {"data":..., "metadata":...}).
+func mapKeyedResourcesToSlice(m map[string]any) []map[string]any {
+	if len(m) == 0 {
+		return nil
+	}
+	out := make([]map[string]any, 0, len(m))
+	for k, v := range m {
+		if !knowledgeResourceIDKey.MatchString(k) {
+			return nil
+		}
+		row, ok := v.(map[string]any)
+		if !ok {
+			return nil
+		}
+		out = append(out, row)
+	}
+	return out
+}
 
 // PageItems extracts list items and an optional next page token from a listCollections-style JSON payload.
 func PageItems(raw []byte) (items []map[string]any, next string, err error) {
@@ -35,6 +62,12 @@ func findSliceOfMaps(root map[string]any) []map[string]any {
 			continue
 		}
 		if m, ok := v.(map[string]any); ok {
+			// e.g. ListContentGroupsResponse: items { "<id>": ContentGroup, ... }
+			if key == "items" || key == "contentGroups" {
+				if out := mapKeyedResourcesToSlice(m); len(out) > 0 {
+					return out
+				}
+			}
 			if nested := findSliceOfMaps(m); len(nested) > 0 {
 				return nested
 			}

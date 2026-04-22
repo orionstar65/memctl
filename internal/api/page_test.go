@@ -54,3 +54,19 @@ func TestPageItems_NestedDataObject(t *testing.T) {
 		t.Fatalf("items: %+v", items)
 	}
 }
+
+func TestPageItems_ContentGroupsItemsAsIDKeyedObject(t *testing.T) {
+	// API may return `items` as a map of id -> {data, metadata}, not a JSON array.
+	raw := []byte(`{"metadata":{"uuid":"b01e"},"items":{"03a710c7-7511-44ec-b8dc-c8d6ce82de6d":{"data":{"content_group_id":"03a710c7-7511-44ec-b8dc-c8d6ce82de6d","knowledge_domain_id":"5397f7a6-02ac-452b-9e0c-1ccda177110c"},"metadata":{"create_time":"2026-04-22T19:24:58.451652Z"}}}}`)
+	items, _, err := PageItems(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("items: %+v", items)
+	}
+	d := UnwrapData(items[0])
+	if StringField(d, "content_group_id", "contentGroupId", "id") != "03a710c7-7511-44ec-b8dc-c8d6ce82de6d" {
+		t.Fatalf("unwrap: %+v", items[0])
+	}
+}

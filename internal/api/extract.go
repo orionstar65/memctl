@@ -28,6 +28,9 @@ func ExtractKnowledgeDomainID(raw []byte) string {
 }
 
 // ExtractCollectionID finds collection id in a create-domain response payload.
+// Prefer collection_id over kd_succession_id: succession-lineage fields may
+// mirror the knowledge domain id, which must not be used as the collection
+// id for GetCollectionActiveDomain, activate, or sources list.
 func ExtractCollectionID(raw []byte) string {
 	var root map[string]any
 	if err := json.Unmarshal(raw, &root); err != nil {
@@ -35,7 +38,7 @@ func ExtractCollectionID(raw []byte) string {
 	}
 	d := UnwrapData(root)
 	return StringField(d,
-		"kd_succession_id", "collection_id", "collectionId",
+		"collection_id", "collectionId", "kd_succession_id",
 	)
 }
 
