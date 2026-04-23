@@ -30,8 +30,9 @@ func buildIngestionProgressText(ctx context.Context, client *api.Client, domainI
 	var b strings.Builder
 	const barW = 18
 	for _, g := range groups {
-		cgID := api.StringField(g, "content_group_id", "contentGroupId", "id")
-		label := api.StringField(g, "source_location", "sourceLocation", "display_name", "displayName")
+		gd := api.UnwrapData(g)
+		cgID := api.StringField(gd, "content_group_id", "contentGroupId", "id")
+		label := api.StringField(gd, "source_location", "sourceLocation", "display_name", "displayName")
 		if label == "" {
 			label = cgID
 		}

@@ -46,10 +46,14 @@ func CollectIngestionOutcome(ctx context.Context, client *api.Client, domainID s
 	}
 	out := &IngestionOutcome{}
 	for _, g := range groups {
-		cgID := api.StringField(g, "content_group_id", "contentGroupId", "id")
-		srcLoc := api.StringField(g, "source_location", "sourceLocation")
+		gd := api.UnwrapData(g)
+		cgID := api.StringField(gd, "content_group_id", "contentGroupId", "id")
+		srcLoc := api.StringField(gd, "source_location", "sourceLocation")
 		if srcLoc == "" {
-			srcLoc = api.StringField(g, "display_name", "displayName")
+			srcLoc = api.StringField(gd, "display_name", "displayName")
+		}
+		if cgID == "" {
+			continue
 		}
 		contents, err := client.ListAllContents(ctx, cgID)
 		if err != nil {

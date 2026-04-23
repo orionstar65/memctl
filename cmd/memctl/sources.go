@@ -47,7 +47,8 @@ func runSourcesList(cmd *cobra.Command, args []string) error {
 
 	var report []map[string]any
 	for _, g := range groups {
-		cgID := api.StringField(g, "content_group_id", "contentGroupId", "id")
+		// List responses often wrap the resource in { "data": { "content_group_id": … }, "metadata": … }.
+		cgID := api.StringField(api.UnwrapData(g), "content_group_id", "contentGroupId", "id")
 		if cgID == "" {
 			report = append(report, map[string]any{
 				"content_group": g,
