@@ -91,6 +91,7 @@ func (c *Client) CollectionShow(ctx context.Context, collectionID string) (map[s
 	if err != nil {
 		return nil, err
 	}
+	c.EnrichContentGroupsInPlace(ctx, groups)
 	out["content_groups"] = groups
 	return out, nil
 }

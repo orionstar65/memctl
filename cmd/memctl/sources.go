@@ -45,6 +45,9 @@ func runSourcesList(cmd *cobra.Command, args []string) error {
 		return mapAPIErr(err)
 	}
 
+	// List-by-domain may return sparse group.data; GET /content-groups/{id} matches a direct API view.
+	client.EnrichContentGroupsInPlace(ctx, groups)
+
 	var report []map[string]any
 	for _, g := range groups {
 		// List responses often wrap the resource in { "data": { "content_group_id": … }, "metadata": … }.

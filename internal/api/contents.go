@@ -48,5 +48,8 @@ func (c *Client) ListAllContents(ctx context.Context, contentGroupID string) ([]
 		}
 		tok = next
 	}
+	if all == nil {
+		return []map[string]any{}, nil
+	}
 	return all, nil
 }
