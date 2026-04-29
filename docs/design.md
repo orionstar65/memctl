@@ -106,6 +106,18 @@ Org-level fields are on the Access API (`/api/access/v1alpha1/...`); collection-
 | Content associations | Knowledge | `PATCH/GET .../user-defined-metadata-content-associations` |
 | Sync | Knowledge | `POST .../user-defined-metadata-fields:syncMetadata`, `:syncMetadataQueryExtraction` |
 
+### Insights (ext v1alpha1)
+
+Prefix: **`/api/insights/v1alpha1`**. Bearer JWT + `x-pryon-org-id` (when configured). Implemented in `internal/api/insights.go` and `cmd/memctl/insights*.go`. Proto source: `api-schema/pryon/api/ext/insights/`.
+
+| Resource | Examples |
+|----------|----------|
+| Collection groups | `GET/POST /collection-groups`, `GET/PATCH/DELETE /collection-groups/{id}`, `GET .../full`, `POST .../ingest` |
+| Documents (CG-scoped) | `GET .../collection-groups/{cg}/documents`, `GET .../documents/{doc}`, `GET .../documents/{doc}/chunks` |
+| Chunks | `GET .../chunks`, `GET .../chunks/{chunk_id}` |
+| Topics | `GET .../topics`, `GET .../topics/{topic_id}`, `GET .../topic-hierarchy`, `PATCH .../topics/{topic_id}`, `GET .../topics/{topic_id}/documents` |
+| Metadata fields | `GET .../metadata-fields`, `GET .../metadata-fields/{field}`, `GET .../metadata-fields/{field}/full` |
+
 ### Domain operations
 
 | Operation | Method | Path |

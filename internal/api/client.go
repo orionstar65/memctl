@@ -22,6 +22,9 @@ const AccessRESTPrefix = "/api/access/v1alpha1"
 // ConnectorRESTPrefix is the path prefix for the Connector REST API (UCP).
 const ConnectorRESTPrefix = "/api/connector/v1alpha1"
 
+// InsightsRESTPrefix is the path prefix for the external Insights REST API.
+const InsightsRESTPrefix = "/api/insights/v1alpha1"
+
 // Client calls the Knowledge REST API with bearer auth and x-pryon-org-id when org_id is set.
 type Client struct {
 	BaseURL string
@@ -108,6 +111,26 @@ func (c *Client) PostConnectorJSON(ctx context.Context, path string, body []byte
 	return c.do(ctx, http.MethodPost, ConnectorRESTPrefix, path, body, nil)
 }
 
+// GetInsights performs GET on an Insights API path.
+func (c *Client) GetInsights(ctx context.Context, path string, q url.Values) ([]byte, int, error) {
+	return c.do(ctx, http.MethodGet, InsightsRESTPrefix, path, nil, q)
+}
+
+// PostInsightsJSON sends JSON to an Insights API path.
+func (c *Client) PostInsightsJSON(ctx context.Context, path string, body []byte) ([]byte, int, error) {
+	return c.do(ctx, http.MethodPost, InsightsRESTPrefix, path, body, nil)
+}
+
+// PatchInsightsJSON sends JSON to an Insights API path.
+func (c *Client) PatchInsightsJSON(ctx context.Context, path string, body []byte) ([]byte, int, error) {
+	return c.do(ctx, http.MethodPatch, InsightsRESTPrefix, path, body, nil)
+}
+
+// DeleteInsights sends DELETE on an Insights API path.
+func (c *Client) DeleteInsights(ctx context.Context, path string) ([]byte, int, error) {
+	return c.do(ctx, http.MethodDelete, InsightsRESTPrefix, path, nil, nil)
+}
+
 func (c *Client) do(ctx context.Context, method, prefix, path string, body []byte, q url.Values) ([]byte, int, error) {
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
@@ -141,7 +164,8 @@ func (c *Client) do(ctx context.Context, method, prefix, path string, body []byt
 		if org := auth.OrgID(); org != "" {
 			if strings.HasPrefix(prefix, KnowledgeRESTPrefix) ||
 				strings.HasPrefix(prefix, AccessRESTPrefix) ||
-				strings.HasPrefix(prefix, ConnectorRESTPrefix) {
+				strings.HasPrefix(prefix, ConnectorRESTPrefix) ||
+				strings.HasPrefix(prefix, InsightsRESTPrefix) {
 				req.Header.Set("x-pryon-org-id", org)
 			}
 		}

@@ -152,6 +152,53 @@ Polls until the domain workflow completes. Supports `--export-errors` and `--cop
 
 ---
 
+## Insights (Pryon Insights API)
+
+Commands call **`/api/insights/v1alpha1`** with the same auth as other memctl calls (`MEMCTL_TOKEN`, `MEMCTL_ORG_ID`, `MEMCTL_API_URL`). This is **not** the knowledge or user-defined-metadata APIs.
+
+**Not** the same as `memctl metadata`: `memctl insights metadata-fields` lists **insights-derived** facets for a **collection group**; `memctl metadata` manages **user-defined** collection metadata.
+
+Design: [specs/2026-04-29-insights-commands.md](specs/2026-04-29-insights-commands.md).
+
+### Collection groups
+
+```bash
+memctl insights collection-groups list
+memctl insights collection-groups get <collection_group_id>
+memctl insights collection-groups get-full <collection_group_id>
+memctl insights collection-groups create --display-name "Q1" --collection-ids <uuid>,<uuid>
+memctl insights collection-groups update <cg_id> --display-name "Q1 renamed"
+memctl insights collection-groups update <cg_id> --collection-ids <uuid>,<uuid>
+memctl insights collection-groups delete <cg_id>
+memctl insights collection-groups ingest <cg_id>
+memctl insights collection-groups ingest <cg_id> --config insights-config.json
+```
+
+List commands fetch all pages; use `--page-size` on each list subcommand to tune batch size.
+
+### Documents, chunks, topics, metadata-fields
+
+```bash
+memctl insights documents list <cg_id> [--filter '...'] [--order-by '...']
+memctl insights documents get <cg_id> <document_id>
+memctl insights documents list-chunks <cg_id> <document_id> [--filter '...']
+
+memctl insights chunks list <cg_id> [--filter '...']
+memctl insights chunks get <cg_id> <chunk_id>
+
+memctl insights topics list <cg_id>
+memctl insights topics get <cg_id> <topic_id>
+memctl insights topics hierarchy <cg_id>
+memctl insights topics update-label <cg_id> <topic_id> --label "New label"
+memctl insights topics list-documents <cg_id> <topic_id> [--filter '...']
+
+memctl insights metadata-fields list <cg_id> [--sort ASCENDING|DESCENDING]
+memctl insights metadata-fields get <cg_id> <metadata_field_id> [--search '...']
+memctl insights metadata-fields get-full <cg_id> <metadata_field_id> [--filter '...'] [--sort ASCENDING|DESCENDING]
+```
+
+---
+
 ## Activate and rollback
 
 ### `memctl activate COLLECTION_ID KNOWLEDGE_DOMAIN_ID`
