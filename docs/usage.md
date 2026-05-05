@@ -5,7 +5,7 @@ This guide describes how to configure **memctl**, authenticate, and use its comm
 ## Prerequisites
 
 - A reachable Pryon deployment whose Knowledge REST API you are allowed to use.
-- A **bearer JWT** from **auth10ctl** (or your IdP’s OAuth flow). memctl does not perform login; you obtain the token elsewhere and pass it in.
+- Authentication: run **`memctl auth login`** (browser PKCE by default, or client-credentials / password flows) to store tokens in `~/.config/memctl/token.json`, **or** supply a **bearer JWT** from **auth10ctl** or another client via `--token` / `MEMCTL_TOKEN` / config `token` (see [Authentication](#authentication)).
 - **Organization ID** and **API base URL** (scheme + host, no trailing slash), typically the same values you use in the admin UI or other Pryon clients.
 
 ## Configuration
@@ -29,7 +29,8 @@ The template includes commented keys; see `pkg/config/template.go` for the canon
 |------|----------------|
 | API | `api_url` (top-level) or nested `api.url` — base URL for Pryon |
 | Org | `org_id` (top-level) or `auth.org_id` |
-| Bearer token | `token` — JWT from auth10ctl (same as `MEMCTL_TOKEN` or `--token`) |
+| Bearer token | `token` — explicit JWT (same as `MEMCTL_TOKEN` or `--token`; overrides cached OAuth token) |
+| OAuth | `auth.*` — `org_id`, `email`, `audience`, `client_id`, `client_secret`, `token_url`, `username`, `password`, `insecure` (see `memctl auth login --help`; default audience `https://pryon/api`). Use top-level `org_id` / `--org-id` / `MEMCTL_ORG_ID` first; `auth.org_id` / `MEMCTL_AUTH_ORG_ID` applies when the top-level org is unset. |
 | Defaults | `defaults.code_name` — `Ge`, `Se`, or `Br` (see [design.md](design.md#code-name-ingestion-generation)) |
 | Discovery | `discovery.spider_max_depth`, `max_urls`, `rate_limit_rps`, `concurrency`, `respect_robots_txt` |
 
@@ -41,6 +42,8 @@ Prefix: **`MEMCTL_`**. Nested keys use underscores, for example:
 - `MEMCTL_ORG_ID`
 - `MEMCTL_TOKEN` — bearer JWT (same role as `token` in the config file or `--token` on the CLI)
 - `MEMCTL_OUTPUT` — `text` (default table-style), `json`, or `yaml`
+- `MEMCTL_AUTH_AUDIENCE` — OAuth audience for token requests (same as `auth.audience` / `--auth-audience`)
+- `MEMCTL_AUTH_ORG_ID` — organization ID when you prefer it under `auth` (same as `auth.org_id`; used only if `MEMCTL_ORG_ID` / top-level `org_id` is unset)
 
 ---
 
@@ -54,7 +57,8 @@ These apply to all subcommands (via the root command):
 | `-o`, `--output` | `MEMCTL_OUTPUT` | `text` (default), `json`, or `yaml` |
 | `--api-url` | `MEMCTL_API_URL` | Pryon API base URL |
 | `--org-id` | `MEMCTL_ORG_ID` | Organization ID |
-| `--token` | `MEMCTL_TOKEN` | Bearer JWT (required for API calls unless set in config) |
+| `--token` | `MEMCTL_TOKEN` | Bearer JWT (optional if a valid token is cached from `memctl auth login`) |
+| `--auth-audience` | `MEMCTL_AUTH_AUDIENCE` | OAuth resource audience for `memctl auth login` (default `https://pryon/api`; also `auth.audience` in config) |
 
 Run `memctl help` for the full list.
 
@@ -62,16 +66,26 @@ Run `memctl help` for the full list.
 
 ## Authentication
 
-Use **auth10ctl** (or your standard OAuth client) to sign in and obtain a JWT. Pass that token into memctl in one of three ways (precedence: **CLI flag → environment → config file**):
+### `memctl auth` (built-in OAuth)
 
-1. **`--token 'eyJ...'`** on the command line  
+- **`memctl auth login`** — default flow is **PKCE** (browser). Set `api_url` and use `--email` or `auth.email` for IdP discovery. Use `--flow client-credentials` or `--flow password` for machine or resource-owner grants; credentials map to `auth.*` in config (see `--help` on each flow). **Audience** defaults to `https://pryon/api`; override with `auth.audience`, `MEMCTL_AUTH_AUDIENCE`, global `--auth-audience`, or `memctl auth login --audience` for a single login.
+- **`memctl auth status`** — shows whether you are using an explicit JWT vs the token cache; add `--user` to call `GET /api/access/v1alpha1/user/current`.
+- **`memctl auth logout`** — deletes `~/.config/memctl/token.json` only (not secrets in the config file).
+
+Cached tokens are refreshed automatically when a refresh token and `auth.token_url` (plus client fields) are present.
+
+### Explicit JWT (auth10ctl or other)
+
+Pass a JWT in with precedence **CLI flag → environment → config file**:
+
+1. **`--token 'eyJ...'`**  
 2. **`export MEMCTL_TOKEN='eyJ...'`**  
-3. **`token:`** in `~/.config/memctl/config.yaml` (or your `--config` file)
+3. **`token:`** in `~/.config/memctl/config.yaml`
 
-Example after you have a JWT from auth10ctl:
+Example:
 
 ```bash
-export MEMCTL_TOKEN="eyJ..."   # value from auth10ctl
+export MEMCTL_TOKEN="eyJ..."
 memctl collections list
 ```
 

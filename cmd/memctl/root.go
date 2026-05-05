@@ -30,6 +30,7 @@ func newRootCmd(version, commit, buildDate string) *cobra.Command {
 	rootCmd.PersistentFlags().String("api-url", "", "Knowledge REST API base URL")
 	rootCmd.PersistentFlags().String("org-id", "", "organization ID")
 	rootCmd.PersistentFlags().String("token", "", "bearer JWT (env MEMCTL_TOKEN; overrides config file token)")
+	rootCmd.PersistentFlags().String("auth-audience", "", "OAuth resource audience (env MEMCTL_AUTH_AUDIENCE; default "+config.DefaultAuthAudience+")")
 
 	rootCmd.AddCommand(newVersionCmd(version, commit, buildDate))
 	rootCmd.AddCommand(newConfigCmd())
@@ -41,6 +42,7 @@ func newRootCmd(version, commit, buildDate string) *cobra.Command {
 	rootCmd.AddCommand(newTuiCmd())
 	rootCmd.AddCommand(newMetadataCmd())
 	rootCmd.AddCommand(newInsightsCmd())
+	rootCmd.AddCommand(newAuthCmd())
 
 	return rootCmd
 }
@@ -57,6 +59,9 @@ func bindRootPersistentFlags(root *cobra.Command) error {
 		return err
 	}
 	if err := viper.BindPFlag(config.KeyToken, fs.Lookup("token")); err != nil {
+		return err
+	}
+	if err := viper.BindPFlag(config.KeyAuthAudience, fs.Lookup("auth-audience")); err != nil {
 		return err
 	}
 	return nil

@@ -20,9 +20,10 @@ type ResourceOwnerPasswordParams struct {
 }
 
 // TokenResourceOwnerPassword exchanges username and password for tokens (RFC 6749 §4.3).
+// AuthURL is optional; the password grant uses TokenURL only.
 func TokenResourceOwnerPassword(ctx context.Context, p ResourceOwnerPasswordParams) (*oauth2.Token, error) {
-	if p.TokenURL == "" || p.AuthURL == "" || p.ClientID == "" || p.Username == "" || p.Password == "" {
-		return nil, fmt.Errorf("pryonoauth: TokenURL, AuthURL, ClientID, Username, and Password are required")
+	if p.TokenURL == "" || p.ClientID == "" || p.Username == "" || p.Password == "" {
+		return nil, fmt.Errorf("pryonoauth: TokenURL, ClientID, Username, and Password are required")
 	}
 	cfg := &oauth2.Config{
 		ClientID: p.ClientID,

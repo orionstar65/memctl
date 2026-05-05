@@ -5,6 +5,7 @@ package pryonoauth
 import (
 	"crypto/tls"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -29,4 +30,16 @@ func coalesceClient(c *http.Client, insecure bool, timeout time.Duration) *http.
 		return c
 	}
 	return httpClient(insecure, timeout)
+}
+
+// OAuthHTTPClient returns an HTTP client for OAuth and discovery calls with optional TLS verification skip.
+func OAuthHTTPClient(insecure bool) *http.Client {
+	return httpClient(insecure, 2*time.Minute)
+}
+
+func effectiveAudience(audience string) string {
+	if s := strings.TrimSpace(audience); s != "" {
+		return s
+	}
+	return AudiencePryonAPI
 }

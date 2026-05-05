@@ -38,10 +38,13 @@ discovery:
 # ClientID -> ` + KeyAuthClientID + `; Username -> ` + KeyAuthUsername + `; Password -> ` + KeyAuthPassword + `;
 # OrgID -> ` + KeyOrgID + ` (top-level or auth.org_id). token_url is the OAuth2 token endpoint URL.
 #
-# Environment: MEMCTL_AUTH_CLIENT_ID, MEMCTL_AUTH_TOKEN_URL, MEMCTL_AUTH_USERNAME, MEMCTL_AUTH_INSECURE
+# Environment: MEMCTL_AUTH_CLIENT_ID, MEMCTL_AUTH_TOKEN_URL, MEMCTL_AUTH_USERNAME, MEMCTL_AUTH_INSECURE, MEMCTL_AUTH_EMAIL, MEMCTL_AUTH_AUDIENCE, MEMCTL_AUTH_ORG_ID
 # populate these fields. Password is never read from the environment (config file or stdin only).
 # Client secret is file-only as well (not loaded from MEMCTL_AUTH_CLIENT_SECRET).
 auth:
+  ` + strings.TrimPrefix(KeyAuthOrgID, "auth.") + `: ""
+  ` + strings.TrimPrefix(KeyAuthEmail, "auth.") + `: ""
+  ` + strings.TrimPrefix(KeyAuthAudience, "auth.") + `: ""
   ` + strings.TrimPrefix(KeyAuthClientID, "auth.") + `: ""
   ` + strings.TrimPrefix(KeyAuthClientSecret, "auth.") + `: ""
   ` + strings.TrimPrefix(KeyAuthTokenURL, "auth.") + `: ""

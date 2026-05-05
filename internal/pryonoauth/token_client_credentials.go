@@ -15,22 +15,25 @@ type ClientCredentialsParams struct {
 	TokenURL     string
 	ClientID     string
 	ClientSecret string
-	HTTPClient   *http.Client
-	Insecure     bool
+	// Audience is the OAuth resource indicator sent as the audience parameter (default https://pryon/api).
+	Audience   string
+	HTTPClient *http.Client
+	Insecure   bool
 }
 
-// TokenClientCredentials returns a token using the client-credentials grant with audience
-// https://pryon/api (matching auth10cli).
+// TokenClientCredentials returns a token using the client-credentials grant with the given audience
+// (or https://pryon/api when Audience is empty).
 func TokenClientCredentials(ctx context.Context, p ClientCredentialsParams) (*oauth2.Token, error) {
 	if p.TokenURL == "" || p.ClientID == "" || p.ClientSecret == "" {
 		return nil, fmt.Errorf("pryonoauth: TokenURL, ClientID, and ClientSecret are required")
 	}
+	aud := effectiveAudience(p.Audience)
 	cfg := &clientcredentials.Config{
 		ClientID:     p.ClientID,
 		ClientSecret: p.ClientSecret,
 		TokenURL:     p.TokenURL,
 		EndpointParams: url.Values{
-			"audience": {AudiencePryonAPI},
+			"audience": {aud},
 		},
 	}
 	tokenCtx := ctx

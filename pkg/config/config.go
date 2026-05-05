@@ -24,7 +24,13 @@ const (
 	KeyAuthUsername     = "auth.username"
 	KeyAuthPassword     = "auth.password"
 	KeyAuthInsecure     = "auth.insecure"
+	KeyAuthEmail        = "auth.email"
+	KeyAuthAudience     = "auth.audience"
+	KeyAuthOrgID        = "auth.org_id"
 )
+
+// DefaultAuthAudience is the OAuth resource audience used for Pryon APIs when auth.audience is unset.
+const DefaultAuthAudience = "https://pryon/api"
 
 // Init loads optional config file and environment variables (MEMCTL_*).
 // CLI flags should be bound with viper.BindPFlag after Init so they override file/env.
@@ -52,6 +58,9 @@ func Init(cfgFile string) error {
 	_ = v.BindEnv(KeyAuthTokenURL, "MEMCTL_AUTH_TOKEN_URL")
 	_ = v.BindEnv(KeyAuthUsername, "MEMCTL_AUTH_USERNAME")
 	_ = v.BindEnv(KeyAuthInsecure, "MEMCTL_AUTH_INSECURE")
+	_ = v.BindEnv(KeyAuthEmail, "MEMCTL_AUTH_EMAIL")
+	_ = v.BindEnv(KeyAuthAudience, "MEMCTL_AUTH_AUDIENCE")
+	_ = v.BindEnv(KeyAuthOrgID, "MEMCTL_AUTH_ORG_ID")
 
 	if err := v.ReadInConfig(); err != nil {
 		var notFound viper.ConfigFileNotFoundError
@@ -82,4 +91,13 @@ func applyAuthSecretsFromFileOnly(v *viper.Viper) {
 	}
 	v.Set(KeyAuthPassword, fv.GetString(KeyAuthPassword))
 	v.Set(KeyAuthClientSecret, fv.GetString(KeyAuthClientSecret))
+}
+
+// AuthAudience returns the configured OAuth audience, or DefaultAuthAudience when unset or blank.
+func AuthAudience() string {
+	s := strings.TrimSpace(viper.GetString(KeyAuthAudience))
+	if s != "" {
+		return s
+	}
+	return DefaultAuthAudience
 }

@@ -1,0 +1,3 @@
+Implement Pryon OAuth in a new package (e.g. `internal/pryonoauth/`), adapted from `monovirt/tools/auth10cli/internal/apis`: IdP discover (`POST` `/api/access/v1alpha1/idp/discover` with `x-pryon-org-id`), browser PKCE with localhost callback and `audience: https://pryon/api`, client-credentials token POST, username/password token exchange. Use typed parameters (no `context.Value` soup). Return full `oauth2.Token` (access, refresh, expiry) for persistence. Add module dependencies: `golang.org/x/oauth2`, `bitbucket.org/pryoninc/api-schema` as needed.
+
+**Non-goals:** Viper, token file, Cobra commands, extracting a shared library from auth10cli in this bead.

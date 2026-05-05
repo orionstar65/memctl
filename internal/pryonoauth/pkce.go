@@ -12,11 +12,11 @@ import (
 )
 
 const (
-	defaultPKCECallbackPath   = "/callback"
-	defaultPKCECallbackAddr   = ":8080"
-	defaultPKCETimeout        = 10 * time.Minute
-	defaultPKCEShutdownWait   = 5 * time.Second
-	pkceStateBytes            = 32
+	defaultPKCECallbackPath = "/callback"
+	defaultPKCECallbackAddr = ":8080"
+	defaultPKCETimeout      = 10 * time.Minute
+	defaultPKCEShutdownWait = 5 * time.Second
+	pkceStateBytes          = 32
 )
 
 // PKCEParams configures the OAuth2 authorization-code flow with PKCE and a localhost callback.
@@ -35,6 +35,8 @@ type PKCEParams struct {
 
 	HTTPClient *http.Client
 	Insecure   bool
+	// Audience is sent on the authorize and token steps (default https://pryon/api when empty).
+	Audience string
 }
 
 // TokenAuthorizationCodePKCE runs the browser PKCE flow and returns the full oauth2.Token.
@@ -47,6 +49,7 @@ func TokenAuthorizationCodePKCE(ctx context.Context, p PKCEParams) (*oauth2.Toke
 	if p.OpenURL == nil {
 		return nil, fmt.Errorf("pryonoauth: OpenURL is required")
 	}
+	aud := effectiveAudience(p.Audience)
 	addr := p.CallbackListenAddr
 	if addr == "" {
 		addr = defaultPKCECallbackAddr
@@ -75,7 +78,11 @@ func TokenAuthorizationCodePKCE(ctx context.Context, p PKCEParams) (*oauth2.Toke
 	}
 	state := base64.URLEncoding.EncodeToString(stateBytes)
 	verifier := oauth2.GenerateVerifier()
-	authURL := cfg.AuthCodeURL(state, oauth2.AccessTypeOffline, oauth2.S256ChallengeOption(verifier))
+	authURL := cfg.AuthCodeURL(state,
+		oauth2.AccessTypeOffline,
+		oauth2.S256ChallengeOption(verifier),
+		oauth2.SetAuthURLParam("audience", aud),
+	)
 
 	resultCh := make(chan pkceCallbackResult, 1)
 	mux := http.NewServeMux()
@@ -119,7 +126,7 @@ func TokenAuthorizationCodePKCE(ctx context.Context, p PKCEParams) (*oauth2.Toke
 
 	exchangeOpts := []oauth2.AuthCodeOption{
 		oauth2.VerifierOption(verifier),
-		oauth2.SetAuthURLParam("audience", AudiencePryonAPI),
+		oauth2.SetAuthURLParam("audience", aud),
 	}
 	exchangeCtx := ctx
 	var hc *http.Client

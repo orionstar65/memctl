@@ -68,6 +68,31 @@ func TestTokenClientCredentials_OK(t *testing.T) {
 	}
 }
 
+func TestTokenClientCredentials_CustomAudience(t *testing.T) {
+	t.Parallel()
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		if got := r.FormValue("audience"); got != "https://other/api" {
+			t.Errorf("audience=%q", got)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "x", "token_type": "Bearer"})
+	}))
+	t.Cleanup(ts.Close)
+
+	_, err := TokenClientCredentials(context.Background(), ClientCredentialsParams{
+		TokenURL:     ts.URL,
+		ClientID:     "cid",
+		ClientSecret: "sec",
+		Audience:     "https://other/api",
+		HTTPClient:   ts.Client(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestFetchAuthorizationServerMetadata_OK(t *testing.T) {
 	t.Parallel()
 
@@ -133,6 +158,36 @@ func TestTokenResourceOwnerPassword_OK(t *testing.T) {
 		t.Fatal(err)
 	}
 	if tok.AccessToken != "tok-pass" {
+		t.Fatalf("got %q", tok.AccessToken)
+	}
+}
+
+func TestTokenResourceOwnerPassword_WithoutAuthURL(t *testing.T) {
+	t.Parallel()
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("grant_type") != "password" {
+			t.Errorf("grant_type=%q", r.FormValue("grant_type"))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"access_token": "tok2",
+			"token_type":   "Bearer",
+		})
+	}))
+	t.Cleanup(ts.Close)
+
+	tok, err := TokenResourceOwnerPassword(context.Background(), ResourceOwnerPasswordParams{
+		TokenURL:   ts.URL,
+		ClientID:   "cid",
+		Username:   "u",
+		Password:   "p",
+		HTTPClient: ts.Client(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tok.AccessToken != "tok2" {
 		t.Fatalf("got %q", tok.AccessToken)
 	}
 }

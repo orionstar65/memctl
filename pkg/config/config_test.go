@@ -138,3 +138,49 @@ func TestInit_AuthPasswordEnvIgnoredWhenNoConfigFile(t *testing.T) {
 		t.Fatalf("auth.client_secret: got %q want empty when no file", got)
 	}
 }
+
+func TestAuthAudience_Default(t *testing.T) {
+	t.Cleanup(viper.Reset)
+	if got := AuthAudience(); got != DefaultAuthAudience {
+		t.Fatalf("AuthAudience: got %q want default", got)
+	}
+}
+
+func TestInit_AuthAudienceFromEnv(t *testing.T) {
+	t.Cleanup(viper.Reset)
+
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(cfgPath, []byte("api_url: https://example.com\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MEMCTL_AUTH_AUDIENCE", "https://custom.example/api")
+
+	if err := Init(cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	if got := viper.GetString(KeyAuthAudience); got != "https://custom.example/api" {
+		t.Fatalf("auth.audience: got %q", got)
+	}
+	if got := AuthAudience(); got != "https://custom.example/api" {
+		t.Fatalf("AuthAudience(): got %q", got)
+	}
+}
+
+func TestInit_AuthOrgIDFromEnv(t *testing.T) {
+	t.Cleanup(viper.Reset)
+
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(cfgPath, []byte("api_url: https://example.com\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MEMCTL_AUTH_ORG_ID", "org-from-auth-env")
+
+	if err := Init(cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	if got := viper.GetString(KeyAuthOrgID); got != "org-from-auth-env" {
+		t.Fatalf("auth.org_id: got %q", got)
+	}
+}

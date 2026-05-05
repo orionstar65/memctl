@@ -18,6 +18,10 @@ func TestDefaultTemplateYAML_ContainsExpectedKeys(t *testing.T) {
 		"auth:",
 		"client_id:",
 		"MEMCTL_AUTH_CLIENT_ID",
+		"MEMCTL_AUTH_EMAIL",
+		"MEMCTL_AUTH_AUDIENCE",
+		"MEMCTL_AUTH_ORG_ID",
+		"audience:",
 		"never read from the environment",
 	} {
 		if !strings.Contains(s, key) {
