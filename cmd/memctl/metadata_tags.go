@@ -433,11 +433,13 @@ func runMetadataTagsList(cmd *cobra.Command, args []string) error {
 	if v, _ := cmd.Flags().GetString("value"); v != "" {
 		q.Set("metadata_field_value", v)
 	}
+	// gRPC-JSON / grpc-gateway nested query params use each field’s JSON name (see proto json= tags),
+	// not proto snake_case, e.g. contentFilter.contentId — not content_filter.content_id.
 	if cid, _ := cmd.Flags().GetString("content-id"); cid != "" {
-		q.Set("content_filter.content_id", cid)
+		q.Set("contentFilter.contentId", cid)
 	}
 	if raw, _ := cmd.Flags().GetString("content-url"); raw != "" {
-		q.Set("content_filter.content_source_location", raw)
+		q.Set("contentFilter.contentSourceLocation", raw)
 	}
 	items, err := client.ListAllUserDefinedMetadataContentAssociations(ctx, collectionID, q)
 	if err != nil {

@@ -58,16 +58,16 @@ func OriginValues(originFlag string) url.Values {
 	q := url.Values{}
 	switch strings.ToLower(strings.TrimSpace(originFlag)) {
 	case "user_defined", "":
-		q.Set("origin", "USER_DEFINED_METADATA")
+		q.Set("origin", "3")
 	case "user_selected":
-		q.Set("origin", "USER_SELECTED_DATA_SOURCE")
+		q.Set("origin", "2")
 	case "all":
 		// omit origin filter
 	case "system":
 		// caller should use ListSystemMetadataFields instead
 		return q
 	default:
-		q.Set("origin", "USER_DEFINED_METADATA")
+		q.Set("origin", "3")
 	}
 	return q
 }

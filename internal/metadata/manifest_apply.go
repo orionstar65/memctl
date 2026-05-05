@@ -211,12 +211,16 @@ func ensureCollectionField(ctx context.Context, c *api.Client, collectionID stri
 	if display == "" {
 		display = of.DisplayName
 	}
+	description := strings.TrimSpace(cf.Description)
+	if description == "" {
+		description = display
+	}
 	body := map[string]any{
 		"data": map[string]any{
 			"collection_id":      collectionID,
 			"metadata_field_id":  metaID,
 			"display_field_name": display,
-			"description":        cf.Description,
+			"description":        description,
 		},
 	}
 	b, err := json.Marshal(body)

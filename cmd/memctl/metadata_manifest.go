@@ -37,7 +37,7 @@ func runMetadataManifestApply(cmd *cobra.Command, args []string) error {
 		return mapAPIErr(err)
 	}
 	if err := metadata.ApplyManifest(ctx, client, m, metadata.ApplyManifestOptions{DryRun: dry, Prune: prune}); err != nil {
-		return err
+		return mapAPIErr(err)
 	}
 	if dry {
 		fmt.Fprintln(cmd.OutOrStdout(), "dry-run: manifest validated")
@@ -62,7 +62,10 @@ func newMetadataDiffCmd() *cobra.Command {
 			if err != nil {
 				return mapAPIErr(err)
 			}
-			return metadata.ApplyManifest(ctx, client, m, metadata.ApplyManifestOptions{DryRun: true, Prune: false})
+			if err := metadata.ApplyManifest(ctx, client, m, metadata.ApplyManifestOptions{DryRun: true, Prune: false}); err != nil {
+				return mapAPIErr(err)
+			}
+			return nil
 		},
 	}
 	cmd.Flags().StringP("file", "f", "", "manifest YAML path")

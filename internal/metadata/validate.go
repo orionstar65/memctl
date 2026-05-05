@@ -122,7 +122,8 @@ func coerceScalar(dataType string, v any) (any, error) {
 		if sec != math.Trunc(sec) {
 			return nil, fmt.Errorf("epoch seconds must be whole seconds")
 		}
-		return sec, nil
+		// int64 so ParsedToValueStrings uses decimal digits (not %v scientific notation on float64).
+		return int64(sec), nil
 	default:
 		return nil, fmt.Errorf("unsupported data type %q", dataType)
 	}

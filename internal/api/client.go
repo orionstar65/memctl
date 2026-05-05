@@ -76,6 +76,50 @@ func (c *Client) PostJSON(ctx context.Context, path string, body []byte) ([]byte
 	return c.do(ctx, http.MethodPost, KnowledgeRESTPrefix, path, body, nil)
 }
 
+// PostURLEncoded POSTs application/x-www-form-urlencoded to a Knowledge path with no query string.
+// Some gateways use this to emulate a GET list when the server expects a non-empty body (grpc-gateway long-query POST→GET).
+func (c *Client) PostURLEncoded(ctx context.Context, path string, form url.Values) ([]byte, int, error) {
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	u, err := url.Parse(c.BaseURL + KnowledgeRESTPrefix + path)
+	if err != nil {
+		return nil, 0, err
+	}
+	body := []byte(form.Encode())
+	var lastStatus int
+	var lastBody []byte
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			time.Sleep(time.Duration(attempt) * 200 * time.Millisecond)
+		}
+		rdr := bytes.NewReader(body)
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), rdr)
+		if err != nil {
+			return nil, 0, err
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if org := auth.OrgID(); org != "" {
+			req.Header.Set("x-pryon-org-id", org)
+		}
+		res, err := c.HTTP.Do(req)
+		if err != nil {
+			return nil, 0, err
+		}
+		respBody, err := io.ReadAll(io.LimitReader(res.Body, 16<<20))
+		res.Body.Close()
+		if err != nil {
+			return nil, res.StatusCode, err
+		}
+		lastStatus = res.StatusCode
+		lastBody = respBody
+		if res.StatusCode != http.StatusBadGateway && res.StatusCode != http.StatusServiceUnavailable && res.StatusCode != http.StatusGatewayTimeout {
+			return respBody, res.StatusCode, nil
+		}
+	}
+	return lastBody, lastStatus, nil
+}
+
 // PatchJSON sends a JSON body to a Knowledge API path.
 func (c *Client) PatchJSON(ctx context.Context, path string, body []byte) ([]byte, int, error) {
 	return c.do(ctx, http.MethodPatch, KnowledgeRESTPrefix, path, body, nil)

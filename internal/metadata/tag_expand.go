@@ -38,6 +38,14 @@ func ExpandTaggingEntry(ctx context.Context, client *api.Client, collectionID st
 	}
 
 	parsed, err := ParseValuesForField(dt, isArray, e.Values)
+	// Org fields created before a manifest switch to datetime-epoch may still be DATETIME.
+	// Tag values are then Unix seconds; accept them as DATETIME_EPOCH when DATETIME (RFC3339) fails.
+	if err != nil && NormalizeDataType(dt) == "DATETIME" {
+		if parsed2, err2 := ParseValuesForField("DATETIME_EPOCH", isArray, e.Values); err2 == nil {
+			parsed = parsed2
+			err = nil
+		}
+	}
 	if err != nil {
 		return nil, fmt.Errorf("entries[%d]: %w", ei, err)
 	}

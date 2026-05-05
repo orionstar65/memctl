@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -114,6 +115,66 @@ func TestCreateUserDefinedMetadataFieldValue_request(t *testing.T) {
 	want := KnowledgeRESTPrefix + "/collections/col-1/user-defined-metadata-fields/udm-1/values"
 	if gotPath != want {
 		t.Fatalf("path %q want %q", gotPath, want)
+	}
+}
+
+func TestListUserDefinedMetadataContentAssociations_queryUsesJSONNamesForContentFilter(t *testing.T) {
+	var gotQuery string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":[]}`))
+	}))
+	defer srv.Close()
+
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	q := url.Values{}
+	q.Set("contentFilter.contentId", "d0687ea6-9304-4f23-858a-96d0b739d471")
+	_, err := c.ListUserDefinedMetadataContentAssociations(context.Background(), "94382aa4-14e3-42db-afcd-efe2ca66dfb6", q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// gRPC-JSON: nested field paths use json= names (contentFilter, contentId).
+	if !strings.Contains(gotQuery, "contentFilter.contentId=") {
+		t.Fatalf("expected contentFilter.contentId in query, got %q", gotQuery)
+	}
+}
+
+func TestListUserDefinedMetadataContentAssociations_fallbackPostForm(t *testing.T) {
+	var nGET, nPOST int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			nGET++
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"detail":"Request body is required"}`))
+		case http.MethodPost:
+			nPOST++
+			ct := r.Header.Get("Content-Type")
+			if !strings.HasPrefix(ct, "application/x-www-form-urlencoded") {
+				t.Fatalf("POST Content-Type: %q", ct)
+			}
+			b, _ := io.ReadAll(r.Body)
+			if !strings.Contains(string(b), "page_size=100") {
+				t.Fatalf("expected form body with page_size, got %q", b)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"items":[]}`))
+		default:
+			t.Fatalf("unexpected %s", r.Method)
+		}
+	}))
+	defer srv.Close()
+
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	q := url.Values{}
+	q.Set("page_size", "100")
+	_, err := c.ListUserDefinedMetadataContentAssociations(context.Background(), "col-1", q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nGET != 1 || nPOST != 1 {
+		t.Fatalf("GETs=%d POSTs=%d", nGET, nPOST)
 	}
 }
 
