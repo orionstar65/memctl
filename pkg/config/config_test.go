@@ -59,3 +59,82 @@ func TestInit_FlagOverridesAfterBind(t *testing.T) {
 		t.Fatalf("org_id: got %q from file", got)
 	}
 }
+
+func TestInit_AuthNonSecretFromEnv(t *testing.T) {
+	t.Cleanup(viper.Reset)
+
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(cfgPath, []byte("api_url: https://example.com\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MEMCTL_AUTH_CLIENT_ID", "env-client")
+	t.Setenv("MEMCTL_AUTH_TOKEN_URL", "https://idp.example/token")
+	t.Setenv("MEMCTL_AUTH_USERNAME", "env-user")
+	t.Setenv("MEMCTL_AUTH_INSECURE", "true")
+
+	if err := Init(cfgPath); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := viper.GetString(KeyAuthClientID); got != "env-client" {
+		t.Fatalf("auth.client_id: got %q", got)
+	}
+	if got := viper.GetString(KeyAuthTokenURL); got != "https://idp.example/token" {
+		t.Fatalf("auth.token_url: got %q", got)
+	}
+	if got := viper.GetString(KeyAuthUsername); got != "env-user" {
+		t.Fatalf("auth.username: got %q", got)
+	}
+	if !viper.GetBool(KeyAuthInsecure) {
+		t.Fatal("auth.insecure: want true from env")
+	}
+}
+
+func TestInit_AuthPasswordAndSecretNeverFromEnv(t *testing.T) {
+	t.Cleanup(viper.Reset)
+
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	yaml := `api_url: https://example.com
+auth:
+  password: from-file-pass
+  client_secret: from-file-secret
+`
+	if err := os.WriteFile(cfgPath, []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MEMCTL_AUTH_PASSWORD", "from-env-pass")
+	t.Setenv("MEMCTL_AUTH_CLIENT_SECRET", "from-env-secret")
+
+	if err := Init(cfgPath); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := viper.GetString(KeyAuthPassword); got != "from-file-pass" {
+		t.Fatalf("auth.password: got %q want file only", got)
+	}
+	if got := viper.GetString(KeyAuthClientSecret); got != "from-file-secret" {
+		t.Fatalf("auth.client_secret: got %q want file only", got)
+	}
+}
+
+func TestInit_AuthPasswordEnvIgnoredWhenNoConfigFile(t *testing.T) {
+	t.Cleanup(viper.Reset)
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("MEMCTL_AUTH_PASSWORD", "should-not-apply")
+	t.Setenv("MEMCTL_AUTH_CLIENT_SECRET", "also-no")
+
+	if err := Init(""); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := viper.GetString(KeyAuthPassword); got != "" {
+		t.Fatalf("auth.password: got %q want empty when no file", got)
+	}
+	if got := viper.GetString(KeyAuthClientSecret); got != "" {
+		t.Fatalf("auth.client_secret: got %q want empty when no file", got)
+	}
+}

@@ -1,5 +1,7 @@
 package config
 
+import "strings"
+
 // DefaultTemplateYAML returns a commented YAML skeleton for ~/.config/memctl/config.yaml
 // (or any path passed to --config). Keys match what memctl reads via Viper.
 func DefaultTemplateYAML() string {
@@ -30,5 +32,21 @@ discovery:
 
 # Bearer JWT from auth10ctl (or your IdP). Same as env MEMCTL_TOKEN or --token.
 ` + KeyToken + `: ""
+
+# OAuth credentials for Pryon token flows (see docs/design.md).
+# Mapping from auth10cli (internal/config.Config): BaseURL -> use Knowledge API URL above;
+# ClientID -> ` + KeyAuthClientID + `; Username -> ` + KeyAuthUsername + `; Password -> ` + KeyAuthPassword + `;
+# OrgID -> ` + KeyOrgID + ` (top-level or auth.org_id). token_url is the OAuth2 token endpoint URL.
+#
+# Environment: MEMCTL_AUTH_CLIENT_ID, MEMCTL_AUTH_TOKEN_URL, MEMCTL_AUTH_USERNAME, MEMCTL_AUTH_INSECURE
+# populate these fields. Password is never read from the environment (config file or stdin only).
+# Client secret is file-only as well (not loaded from MEMCTL_AUTH_CLIENT_SECRET).
+auth:
+  ` + strings.TrimPrefix(KeyAuthClientID, "auth.") + `: ""
+  ` + strings.TrimPrefix(KeyAuthClientSecret, "auth.") + `: ""
+  ` + strings.TrimPrefix(KeyAuthTokenURL, "auth.") + `: ""
+  ` + strings.TrimPrefix(KeyAuthUsername, "auth.") + `: ""
+  ` + strings.TrimPrefix(KeyAuthPassword, "auth.") + `: ""
+  ` + strings.TrimPrefix(KeyAuthInsecure, "auth.") + `: false
 `
 }
