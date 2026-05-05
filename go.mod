@@ -3,6 +3,7 @@ module bitbucket.org/pryoninc/memctl
 go 1.25.0
 
 require (
+	bitbucket.org/pryoninc/api-schema v0.240.0
 	github.com/atotto/clipboard v0.1.4
 	github.com/gdamore/tcell/v2 v2.8.1
 	github.com/rivo/tview v0.42.0
@@ -11,9 +12,13 @@ require (
 	github.com/spf13/viper v1.20.1
 	github.com/temoto/robotstxt v1.1.2
 	golang.org/x/net v0.53.0
+	golang.org/x/oauth2 v0.32.0
 	golang.org/x/time v0.15.0
+	google.golang.org/protobuf v1.36.6
 	gopkg.in/yaml.v3 v3.0.1
 )
+
+replace bitbucket.org/pryoninc/api-schema => ../../api-schema
 
 require (
 	github.com/fsnotify/fsnotify v1.8.0 // indirect
@@ -34,4 +39,7 @@ require (
 	golang.org/x/sys v0.43.0 // indirect
 	golang.org/x/term v0.42.0 // indirect
 	golang.org/x/text v0.36.0 // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20241209162323-e6fa225c2576 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20241223144023-3abc09e42ca8 // indirect
+	google.golang.org/grpc v1.68.1 // indirect
 )
